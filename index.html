@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Tracker 50/30/20</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #1e293b;
+            --gray: #64748b;
+            --danger: #ef4444;
+            
+            /* Categorías */
+            --needs-color: #3b82f6; /* Azul */
+            --wants-color: #f59e0b; /* Naranja */
+            --save-color: #10b981;  /* Verde */
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 480px; /* Ancho tipo móvil */
+            background: var(--card);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 0 20px rgba(0,0,0,0.05);
+        }
+
+        /* HEADER */
+        header {
+            padding: 1.5rem;
+            background: var(--card);
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        h1 { margin: 0; font-size: 1.2rem; color: var(--primary); }
+        
+        .btn-reset {
+            background: none;
+            border: 1px solid var(--danger);
+            color: var(--danger);
+            padding: 0.4rem 0.8rem;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+
+        /* MAIN CONTENT */
+        main {
+            padding: 1.5rem;
+            flex: 1;
+        }
+
+        /* RESUMEN INPUT */
+        .budget-setup {
+            background: #eff6ff;
+            padding: 1.2rem;
+            border-radius: 12px;
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        .total-display {
+            font-size: 2rem;
+            font-weight: 800;
+            margin: 0.5rem 0;
+            color: var(--text);
+        }
+
+        .btn-add-money {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            margin-top: 0.5rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        /* TARJETAS DE CATEGORIA */
+        .category-card {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cat-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+
+        .cat-title { font-weight: 600; text-transform: uppercase; font-size: 0.85rem; letter-spacing: 0.05em; }
+        .cat-percent { font-size: 0.8rem; opacity: 0.7; }
+
+        .cat-values {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-bottom: 0.5rem;
+        }
+
+        .val-remaining { font-size: 1.5rem; font-weight: 700; }
+        .val-total { font-size: 0.9rem; color: var(--gray); }
+
+        /* BARRA DE PROGRESO */
+        .progress-bg {
+            height: 8px;
+            background: #f1f5f9;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 1rem;
+        }
+        .progress-fill { height: 100%; transition: width 0.3s ease; }
+
+        .btn-expense {
+            width: 100%;
+            padding: 0.6rem;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 5px;
+            transition: opacity 0.2s;
+        }
+        .btn-expense:active { opacity: 0.8; }
+
+        /* Colores específicos */
+        .needs .cat-title, .needs .val-remaining { color: var(--needs-color); }
+        .needs .progress-fill, .needs .btn-expense { background-color: var(--needs-color); color: white; }
+
+        .wants .cat-title, .wants .val-remaining { color: var(--wants-color); }
+        .wants .progress-fill, .wants .btn-expense { background-color: var(--wants-color); color: white; }
+
+        .save .cat-title, .save .val-remaining { color: var(--save-color); }
+        .save .progress-fill, .save .btn-expense { background-color: var(--save-color); color: white; }
+
+        /* HISTORIAL */
+        .history-section { margin-top: 2rem; }
+        .history-list { list-style: none; padding: 0; }
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.8rem 0;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 0.95rem;
+        }
+        .hist-meta { display: flex; flex-direction: column; }
+        .hist-date { font-size: 0.75rem; color: var(--gray); margin-top: 2px; }
+        .hist-amount { font-weight: 600; }
+
+        /* MODAL */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            justify-content: center;
+            align-items: flex-end; /* Bottom sheet style en movil */
+            z-index: 100;
+        }
+        .modal-overlay.open { display: flex; }
+
+        .modal-content {
+            background: white;
+            width: 100%;
+            max-width: 480px;
+            border-radius: 20px 20px 0 0;
+            padding: 2rem;
+            animation: slideUp 0.3s ease;
+        }
+
+        .input-group { margin-bottom: 1rem; }
+        .input-group label { display: block; margin-bottom: 0.5rem; font-weight: 500; }
+        .input-group input {
+            width: 100%; padding: 0.8rem;
+            border: 1px solid #cbd5e1; border-radius: 8px;
+            font-size: 1.1rem;
+        }
+
+        .modal-actions { display: flex; gap: 1rem; margin-top: 1.5rem; }
+        .btn-secondary { background: #e2e8f0; color: var(--text); }
+
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+        /* ESTADO VACIO */
+        #empty-state { text-align: center; margin-top: 2rem; color: var(--gray); display: none; }
+
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <header>
+        <div style="display:flex; flex-direction:column;">
+            <h1>Mi Presupuesto</h1>
+            <small id="period-display" style="color:var(--gray)">Sin periodo</small>
+        </div>
+        <button class="btn-reset" onclick="resetPeriod()">Nuevo Periodo</button>
+    </header>
+
+    <main>
+        <div class="budget-setup">
+            <span style="font-size: 0.9rem; color: var(--gray);">Presupuesto Total</span>
+            <div class="total-display" id="total-budget">$0.00</div>
+            <button class="btn-add-money" onclick="openIncomeModal()">+ Agregar Ingreso</button>
+        </div>
+
+        <div id="cards-container">
+            <div class="category-card needs">
+                <div class="cat-header">
+                    <span class="cat-title">Necesidades (50%)</span>
+                </div>
+                <div class="cat-values">
+                    <div>
+                        <div class="val-remaining" id="needs-rem">$0</div>
+                        <span style="font-size:0.8rem; color:var(--gray)">Disponibles</span>
+                    </div>
+                    <div class="val-total" id="needs-total">de $0</div>
+                </div>
+                <div class="progress-bg"><div class="progress-fill" id="needs-bar" style="width: 0%"></div></div>
+                <button class="btn-expense" onclick="openExpenseModal('needs')">Registrar Gasto</button>
+            </div>
+
+            <div class="category-card wants">
+                <div class="cat-header">
+                    <span class="cat-title">Deseos (30%)</span>
+                </div>
+                <div class="cat-values">
+                    <div>
+                        <div class="val-remaining" id="wants-rem">$0</div>
+                        <span style="font-size:0.8rem; color:var(--gray)">Disponibles</span>
+                    </div>
+                    <div class="val-total" id="wants-total">de $0</div>
+                </div>
+                <div class="progress-bg"><div class="progress-fill" id="wants-bar" style="width: 0%"></div></div>
+                <button class="btn-expense" onclick="openExpenseModal('wants')">Registrar Gasto</button>
+            </div>
+
+            <div class="category-card save">
+                <div class="cat-header">
+                    <span class="cat-title">Ahorro (20%)</span>
+                </div>
+                <div class="cat-values">
+                    <div>
+                        <div class="val-remaining" id="save-rem">$0</div>
+                        <span style="font-size:0.8rem; color:var(--gray)">Acumulado</span>
+                    </div>
+                    <div class="val-total" id="save-total">Meta: $0</div>
+                </div>
+                <div class="progress-bg"><div class="progress-fill" id="save-bar" style="width: 0%"></div></div>
+                <button class="btn-expense" onclick="openExpenseModal('save')">Registrar Movimiento</button>
+            </div>
+        </div>
+
+        <div class="history-section">
+            <h3 style="font-size:1rem; margin-bottom:0.5rem;">Historial de Gastos</h3>
+            <ul class="history-list" id="history-list">
+                </ul>
+            <div id="empty-state">No hay gastos registrados aún.</div>
+        </div>
+    </main>
+</div>
+
+<div class="modal-overlay" id="expense-modal">
+    <div class="modal-content">
+        <h2 style="margin-top:0">Nuevo Gasto</h2>
+        <div class="input-group">
+            <label>Descripción</label>
+            <input type="text" id="exp-desc" placeholder="Ej. Supermercado">
+        </div>
+        <div class="input-group">
+            <label>Monto</label>
+            <input type="number" id="exp-amount" placeholder="0.00" inputmode="decimal">
+        </div>
+        <div class="modal-actions">
+            <button class="btn-expense btn-secondary" style="flex:1" onclick="closeModal('expense-modal')">Cancelar</button>
+            <button class="btn-expense" style="flex:1; background:var(--text); color:white;" onclick="saveExpense()">Guardar</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="income-modal">
+    <div class="modal-content">
+        <h2 style="margin-top:0">Agregar Fondos</h2>
+        <p style="font-size:0.9rem; color:var(--gray)">Esto recalculará tu presupuesto sumando al total actual.</p>
+        <div class="input-group">
+            <label>Monto Adicional</label>
+            <input type="number" id="inc-amount" placeholder="0.00" inputmode="decimal">
+        </div>
+        <div class="modal-actions">
+            <button class="btn-expense btn-secondary" style="flex:1" onclick="closeModal('income-modal')">Cancelar</button>
+            <button class="btn-expense" style="flex:1; background:var(--primary); color:white;" onclick="saveIncome()">Agregar</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- ESTADO INICIAL ---
+    let appState = {
+        totalBudget: 0,
+        periodName: 'Mensual', // Valor por defecto
+        expenses: []
+    };
+
+    let currentCategory = ''; // Para saber en qué categoría estamos agregando gasto
+
+    // --- CARGAR DATOS ---
+    window.onload = function() {
+        const savedData = localStorage.getItem('budgetApp_v2');
+        if (savedData) {
+            appState = JSON.parse(savedData);
+        } else {
+            // Primera vez: Pedir configuración inicial simple
+            let initAmount = prompt("Bienvenido. Ingresa tu presupuesto inicial:");
+            if(initAmount && !isNaN(initAmount)) {
+                appState.totalBudget = parseFloat(initAmount);
+                saveData();
+            }
+        }
+        renderUI();
+    };
+
+    function saveData() {
+        localStorage.setItem('budgetApp_v2', JSON.stringify(appState));
+        renderUI();
+    }
+
+    // --- LÓGICA DE NEGOCIO ---
+    function renderUI() {
+        // Formateador de moneda
+        const fmt = new Intl.NumberFormat('es-HN', { style: 'currency', currency: 'HNL' });
+
+        // 1. Calcular Totales Asignados
+        const budget = appState.totalBudget;
+        const limits = {
+            needs: budget * 0.50,
+            wants: budget * 0.30,
+            save: budget * 0.20
+        };
+
+        // 2. Calcular Gastos por Categoría
+        const spent = { needs: 0, wants: 0, save: 0 };
+        appState.expenses.forEach(exp => {
+            if(spent[exp.category] !== undefined) {
+                spent[exp.category] += exp.amount;
+            }
+        });
+
+        // 3. Actualizar DOM Header
+        document.getElementById('total-budget').innerText = fmt.format(budget);
+
+        // 4. Actualizar Tarjetas
+        updateCard('needs', limits.needs, spent.needs, fmt);
+        updateCard('wants', limits.wants, spent.wants, fmt);
+        updateCard('save', limits.save, spent.save, fmt, true); // true = lógica de ahorro (acumulativo)
+
+        // 5. Historial
+        const list = document.getElementById('history-list');
+        list.innerHTML = '';
+        if (appState.expenses.length === 0) {
+            document.getElementById('empty-state').style.display = 'block';
+        } else {
+            document.getElementById('empty-state').style.display = 'none';
+            // Mostrar últimos primero
+            [...appState.expenses].reverse().forEach(exp => {
+                const li = document.createElement('li');
+                li.className = 'history-item';
+                
+                // Color indicador
+                let color = 'var(--gray)';
+                if(exp.category === 'needs') color = 'var(--needs-color)';
+                if(exp.category === 'wants') color = 'var(--wants-color)';
+                if(exp.category === 'save') color = 'var(--save-color)';
+
+                li.innerHTML = `
+                    <div class="hist-meta">
+                        <span style="font-weight:500">${exp.desc}</span>
+                        <span class="hist-date" style="color:${color}">• ${getCatName(exp.category)}</span>
+                    </div>
+                    <span class="hist-amount">-${fmt.format(exp.amount)}</span>
+                `;
+                list.appendChild(li);
+            });
+        }
+    }
+
+    function updateCard(cat, limit, spent, fmt, isSavings = false) {
+        const remaining = limit - spent;
+        const percent = limit > 0 ? (spent / limit) * 100 : 0;
+        
+        // Elementos DOM
+        document.getElementById(`${cat}-total`).innerText = isSavings ? `Meta: ${fmt.format(limit)}` : `de ${fmt.format(limit)}`;
+        
+        // Para ahorro mostramos lo acumulado, para gastos lo restante
+        if(isSavings) {
+             document.getElementById(`${cat}-rem`).innerText = fmt.format(spent); // Muestra lo ahorrado
+             document.getElementById(`${cat}-bar`).style.width = `${Math.min(percent, 100)}%`;
+        } else {
+            document.getElementById(`${cat}-rem`).innerText = fmt.format(remaining);
+            // La barra crece conforme gastas
+            document.getElementById(`${cat}-bar`).style.width = `${Math.min(percent, 100)}%`;
+            
+            // Alerta visual si te pasas
+            if(remaining < 0) document.getElementById(`${cat}-rem`).style.color = 'var(--danger)';
+            else document.getElementById(`${cat}-rem`).style.color = ''; // reset
+        }
+    }
+
+    function getCatName(cat) {
+        if(cat === 'needs') return 'Necesidad';
+        if(cat === 'wants') return 'Deseo';
+        if(cat === 'save') return 'Ahorro';
+        return '';
+    }
+
+    // --- FUNCIONES DE MODALES Y ACCIONES ---
+
+    // GASTOS
+    function openExpenseModal(category) {
+        currentCategory = category;
+        document.getElementById('exp-desc').value = '';
+        document.getElementById('exp-amount').value = '';
+        document.getElementById('expense-modal').classList.add('open');
+        document.getElementById('exp-amount').focus();
+    }
+
+    function saveExpense() {
+        const desc = document.getElementById('exp-desc').value || 'Sin descripción';
+        const amount = parseFloat(document.getElementById('exp-amount').value);
+
+        if(!amount || amount <= 0) {
+            alert("Ingresa un monto válido");
+            return;
+        }
+
+        appState.expenses.push({
+            id: Date.now(),
+            desc: desc,
+            amount: amount,
+            category: currentCategory,
+            date: new Date().toISOString()
+        });
+
+        saveData();
+        closeModal('expense-modal');
+    }
+
+    // INGRESOS
+    function openIncomeModal() {
+        document.getElementById('inc-amount').value = '';
+        document.getElementById('income-modal').classList.add('open');
+        document.getElementById('inc-amount').focus();
+    }
+
+    function saveIncome() {
+        const amount = parseFloat(document.getElementById('inc-amount').value);
+        if(!amount || amount <= 0) {
+            alert("Ingresa un monto válido");
+            return;
+        }
+        
+        appState.totalBudget += amount;
+        saveData();
+        closeModal('income-modal');
+        alert("¡Presupuesto actualizado! Se han recalculado los límites.");
+    }
+
+    function closeModal(id) {
+        document.getElementById(id).classList.remove('open');
+    }
+
+    // RESET GLOBAL
+    function resetPeriod() {
+        if(confirm("¿Estás seguro? Esto borrará todos los gastos y reiniciará el presupuesto a cero para iniciar un nuevo periodo.")) {
+            localStorage.removeItem('budgetApp_v2');
+            appState = { totalBudget: 0, periodName: 'Mensual', expenses: [] };
+            
+            // Pedir nuevo presupuesto inmediatamente
+            let initAmount = prompt("Nuevo Periodo. Ingresa tu nuevo presupuesto:");
+            if(initAmount && !isNaN(initAmount)) {
+                appState.totalBudget = parseFloat(initAmount);
+            }
+            saveData();
+        }
+    }
+
+</script>
+</body>
+</html>
